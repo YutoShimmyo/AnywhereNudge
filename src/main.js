@@ -33,7 +33,7 @@ async function startApp() {
   if (placeUrls.length === 0) {
     const opt = document.createElement('option');
     opt.value = '';
-    opt.text = '⚠️ placesフォルダに画像がありません';
+    opt.text = 'デフォルトマップ (placesフォルダ空)';
     mapSelect.appendChild(opt);
   } else {
     placeUrls.forEach((url, i) => {

@@ -139,6 +139,13 @@ export function render(ctx, gameState, processedCanvas) {
     const wNudge = gameState.activeNudges.W;
     if (teacherImages.W.complete && teacherImages.W.naturalWidth > 0) {
       ctx.drawImage(teacherImages.W, wNudge.x - 20, wNudge.y - 20, 40, 40);
+    } else {
+      ctx.fillStyle = 'cyan';
+      ctx.beginPath();
+      ctx.moveTo(wNudge.x, wNudge.y - 15);
+      ctx.lineTo(wNudge.x + 15, wNudge.y + 10);
+      ctx.lineTo(wNudge.x - 15, wNudge.y + 10);
+      ctx.fill();
     }
     ctx.beginPath();
     ctx.arc(wNudge.x, wNudge.y, config.nudge.abilities.W.radius, 0, Math.PI * 2);
@@ -150,6 +157,11 @@ export function render(ctx, gameState, processedCanvas) {
     const tNudge = gameState.activeNudges.T;
     if (teacherImages.T.complete && teacherImages.T.naturalWidth > 0) {
       ctx.drawImage(teacherImages.T, tNudge.x - 20, tNudge.y - 20, 40, 40);
+    } else {
+      ctx.fillStyle = 'green';
+      ctx.fillRect(tNudge.x - 15, tNudge.y - 20, 30, 40);
+      ctx.fillStyle = 'black';
+      ctx.fillRect(tNudge.x - 5, tNudge.y - 10, 10, 20);
     }
     ctx.beginPath();
     ctx.arc(tNudge.x, tNudge.y, config.nudge.abilities.T.radius, 0, Math.PI * 2);

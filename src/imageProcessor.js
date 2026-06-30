@@ -90,7 +90,58 @@ export async function processFieldImage(imageUrl, canvasWidth, canvasHeight) {
         spawnPoints
       });
     };
-    img.onerror = reject;
+    if (!imageUrl) {
+      // Fallback: simple open arena if no map provided
+      return resolve(generateFallbackMap(canvasWidth, canvasHeight));
+    }
+
+    img.onerror = () => {
+      console.warn("Failed to load map image, using fallback.");
+      resolve(generateFallbackMap(canvasWidth, canvasHeight));
+    };
     img.src = imageUrl;
   });
+}
+
+function generateFallbackMap(width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  
+  // Fill wall
+  ctx.fillStyle = '#282828';
+  ctx.fillRect(0, 0, width, height);
+  
+  // Fill walkable area (leaving a border)
+  ctx.fillStyle = '#f5deb3';
+  const margin = 50;
+  ctx.fillRect(margin, margin, width - margin * 2, height - margin * 2);
+
+  const walkableGrid = new Array(height).fill(null).map(() => new Array(width).fill(false));
+  const spawnPoints = [];
+  
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (y >= margin && y < height - margin && x >= margin && x < width - margin) {
+        walkableGrid[y][x] = true;
+      }
+    }
+  }
+
+  // Create spawn points at the edges of the walkable area
+  for (let y = margin; y < height - margin; y += 20) {
+    spawnPoints.push({ x: margin + 5, y });
+    spawnPoints.push({ x: width - margin - 5, y });
+  }
+  for (let x = margin; x < width - margin; x += 20) {
+    spawnPoints.push({ x, y: margin + 5 });
+    spawnPoints.push({ x, y: height - margin - 5 });
+  }
+
+  return {
+    processedCanvas: canvas,
+    walkableGrid,
+    spawnPoints
+  };
 }
