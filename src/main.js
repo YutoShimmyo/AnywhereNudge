@@ -25,12 +25,26 @@ async function startApp() {
   await loadConfig();
   await loadAssets();
   
-  // Setup Map Select (Hardcoding the known map for simplicity, but could be dynamic)
+  // Setup Map Select dynamically using Vite's glob import
   const mapSelect = document.getElementById('map-select');
-  const opt = document.createElement('option');
-  opt.value = '/places/ChatGPT Image Jun 30, 2026, 08_58_12 PM.png';
-  opt.text = 'Default Map';
-  mapSelect.appendChild(opt);
+  const placeModules = import.meta.glob('../places/*.{png,jpg,jpeg,webp}', { eager: true, query: '?url', import: 'default' });
+  const placeUrls = Object.values(placeModules);
+  
+  if (placeUrls.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.text = '⚠️ placesフォルダに画像がありません';
+    mapSelect.appendChild(opt);
+  } else {
+    placeUrls.forEach((url, i) => {
+      const opt = document.createElement('option');
+      opt.value = url;
+      // Extract filename from URL (e.g. /assets/foo-hash.png -> foo) or just use the key if we wanted.
+      // We can iterate over entries to get original path for the name
+      opt.text = `Map ${i + 1}`;
+      mapSelect.appendChild(opt);
+    });
+  }
 
   setupInput();
   updateRankingUI();

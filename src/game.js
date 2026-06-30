@@ -84,6 +84,7 @@ function spawnPerson() {
     destX: dest.x,
     destY: dest.y,
     type: type,
+    mcpIndex: Math.floor(Math.random() * 1000), // Random index for drawing
     stateTimer: 0,
     speed: config.people.baseSpeed * (0.8 + Math.random() * 0.4) * speedMult
   });

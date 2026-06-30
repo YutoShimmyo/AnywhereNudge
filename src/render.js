@@ -1,6 +1,9 @@
 import { getConfig } from './config.js';
 
-let mcpImage = new Image();
+const mcpModules = import.meta.glob('../mcp/*.{png,jpg,jpeg,webp}', { eager: true, query: '?url', import: 'default' });
+const mcpUrls = Object.values(mcpModules);
+export const mcpImages = [];
+
 let teacherImages = {
   Y: new Image(),
   S: new Image(),
@@ -12,7 +15,16 @@ let imagesLoaded = false;
 export function loadAssets() {
   return new Promise((resolve) => {
     let loaded = 0;
-    const total = 5;
+    const totalTeachers = 4;
+    const totalMcps = mcpUrls.length;
+    const total = totalTeachers + totalMcps;
+    
+    if (total === 0) {
+      imagesLoaded = true;
+      resolve();
+      return;
+    }
+
     const checkLoad = () => {
       loaded++;
       if (loaded === total) {
@@ -21,23 +33,27 @@ export function loadAssets() {
       }
     };
     
-    mcpImage.src = '/mcp/Yona.png';
-    mcpImage.onload = checkLoad;
-    mcpImage.onerror = checkLoad; // fallback if missing
+    mcpUrls.forEach((url) => {
+      const img = new Image();
+      img.src = url;
+      img.onload = checkLoad;
+      img.onerror = checkLoad;
+      mcpImages.push(img);
+    });
     
-    teacherImages.Y.src = '/teacher/Y.png';
+    teacherImages.Y.src = '../teacher/Y.png';
     teacherImages.Y.onload = checkLoad;
     teacherImages.Y.onerror = checkLoad;
 
-    teacherImages.S.src = '/teacher/S.png';
+    teacherImages.S.src = '../teacher/S.png';
     teacherImages.S.onload = checkLoad;
     teacherImages.S.onerror = checkLoad;
 
-    teacherImages.W.src = '/teacher/W.png';
+    teacherImages.W.src = '../teacher/W.png';
     teacherImages.W.onload = checkLoad;
     teacherImages.W.onerror = checkLoad;
 
-    teacherImages.T.src = '/teacher/T.png';
+    teacherImages.T.src = '../teacher/T.png';
     teacherImages.T.onload = checkLoad;
     teacherImages.T.onerror = checkLoad;
   });
@@ -59,9 +75,17 @@ export function render(ctx, gameState, processedCanvas) {
   // 2. Draw People
   const radius = config.people.radius;
   for (const p of gameState.people) {
-    if (imagesLoaded && mcpImage.complete && mcpImage.naturalWidth > 0) {
-      ctx.drawImage(mcpImage, p.x - radius, p.y - radius, radius * 2, radius * 2);
-    } else {
+    let drawnImage = false;
+    if (imagesLoaded && mcpImages.length > 0) {
+      // Use mcpIndex safely
+      const img = mcpImages[p.mcpIndex % mcpImages.length];
+      if (img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, p.x - radius, p.y - radius, radius * 2, radius * 2);
+        drawnImage = true;
+      }
+    }
+    
+    if (!drawnImage) {
       ctx.beginPath();
       ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
       ctx.fillStyle = '#fff';
