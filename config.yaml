@@ -1,0 +1,59 @@
+# Game balance and settings
+
+# Field settings
+field:
+  wallColorThreshold: 128 # RGB value below this is considered a wall
+  spawnEdgeThickness: 5   # How thick the edge detection for spawn points should be
+
+# People settings
+people:
+  radius: 8
+  baseSpeed: 1.0
+  maxSpeed: 2.5
+  spawnRateInitial: 2000  # ms between spawns
+  spawnRateMin: 200       # Minimum ms between spawns (max difficulty)
+  spawnRateDecay: 0.95    # Multiplier for spawn rate every 10 seconds
+
+# Congestion settings
+congestion:
+  gridSize: 40           # Grid size for local congestion calculation
+  maxSafeDensity: 5      # People per grid cell before turning red
+  gameOverThreshold: 0.8 # Global congestion ratio (0.0 to 1.0) to trigger game over warning
+  gameOverDuration: 5000 # ms of sustained high congestion before game over
+
+# Nudge Settings
+nudge:
+  maxGauge: 100
+  gaugeRecoveryRate: 5    # Gauge points recovered per second
+  
+  abilities:
+    Y:
+      cost: 30
+      duration: 10000     # ms
+      speed: 3.0          # Y's movement speed
+      radius: 60          # Effect radius
+      effect: "optimize"  # People in radius move towards less congested areas
+      
+    S:
+      cost: 40
+      duration: 8000      # ms
+      radius: 150         # Effect radius
+      effect: "attract"   # Spawns a 'Sale' point that attracts people
+      
+    W:
+      cost: 30
+      duration: 5000      # ms
+      radius: 200         # Effect radius
+      effect: "wind"      # Blows people in a specific direction (away from center)
+      
+    T:
+      cost: 50
+      duration: 6000      # ms
+      radius: 50          # Effect radius
+      effect: "teleport"  # Fake train doors that suck people in and despawn them
+      
+    I: # Meteor
+      cost: 80
+      duration: 3000      # Aiming time
+      radius: 100         # Blast radius
+      effect: "destroy"   # Deletes people

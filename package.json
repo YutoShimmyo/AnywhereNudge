@@ -1,0 +1,28 @@
+{
+  "name": "anywherenudge",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YutoShimmyo/AnywhereNudge.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/YutoShimmyo/AnywhereNudge/issues"
+  },
+  "homepage": "https://github.com/YutoShimmyo/AnywhereNudge#readme",
+  "devDependencies": {
+    "vite": "^8.1.1"
+  },
+  "dependencies": {
+    "yaml": "^2.9.0"
+  }
+}

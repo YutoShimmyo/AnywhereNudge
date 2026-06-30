@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anywhere Nudge Game</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Title Screen -->
+    <div id="title-screen" class="screen active">
+      <h1>Anywhere Nudge</h1>
+      <p>混雑をナッジで解決しろ！</p>
+      
+      <div class="input-group">
+        <label for="player-name">プレイヤー名:</label>
+        <input type="text" id="player-name" placeholder="Name" value="Player1" />
+      </div>
+
+      <div class="input-group">
+        <label for="map-select">フィールド画像:</label>
+        <select id="map-select">
+          <!-- Will be populated by JS -->
+        </select>
+      </div>
+
+      <button id="start-button" class="btn primary-btn">START GAME</button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="screen">
+      <div id="ui-container">
+        <div class="top-bar">
+          <div class="timer">Time: <span id="time-display">0.0</span>s</div>
+          <div class="congestion-indicator">
+            <span class="label">混雑度</span>
+            <div id="congestion-orb"></div>
+          </div>
+        </div>
+        <div class="bottom-bar">
+          <div class="nudge-gauge-container">
+            <div class="nudge-label">Nudge Power</div>
+            <div class="nudge-gauge-bg">
+              <div id="nudge-gauge-fill"></div>
+            </div>
+            <div id="nudge-value">0/100</div>
+          </div>
+          <div class="controls-hint">
+            <div class="key-hint" id="hint-Y">Y: 誘導(Y)</div>
+            <div class="key-hint" id="hint-S">S: セール(S)</div>
+            <div class="key-hint" id="hint-W">W: 扇風機(W)</div>
+            <div class="key-hint" id="hint-T">T: 偽電車(T)</div>
+            <div class="key-hint" id="hint-I">I: 隕石(I)</div>
+          </div>
+        </div>
+      </div>
+      <canvas id="game-canvas"></canvas>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="screen">
+      <h1>GAME OVER</h1>
+      <p class="score-text">生存時間: <span id="final-time">0.0</span>s</p>
+      
+      <div class="ranking-container">
+        <h2>ランキング</h2>
+        <ul id="ranking-list">
+          <!-- Will be populated by JS -->
+        </ul>
+      </div>
+
+      <button id="retry-button" class="btn secondary-btn">タイトルに戻る</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
