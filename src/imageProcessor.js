@@ -67,7 +67,18 @@ export async function processFieldImage(imageUrl, canvasWidth, canvasHeight) {
               if (nearWall) break;
             }
             if (nearWall) {
-              spawnPoints.push({ x, y });
+              // Ensure it's not TOO deep in a corner (needs a minimum 3x3 walkable area centered around it)
+              let deepWalkable = true;
+              for (let cy = -2; cy <= 2; cy++) {
+                for (let cx = -2; cx <= 2; cx++) {
+                  if (!walkableGrid[y + cy] || !walkableGrid[y + cy][x + cx]) {
+                    deepWalkable = false;
+                  }
+                }
+              }
+              if (deepWalkable) {
+                spawnPoints.push({ x, y });
+              }
             }
           }
         }

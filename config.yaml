@@ -10,47 +10,50 @@ people:
   radius: 8
   baseSpeed: 1.0
   maxSpeed: 2.5
-  spawnRateInitial: 2000  # ms between spawns
-  spawnRateMin: 200       # Minimum ms between spawns (max difficulty)
-  spawnRateDecay: 0.95    # Multiplier for spawn rate every 10 seconds
+  spawnRateInitial: 20   # ms between spawns (increased difficulty)
+  spawnRateMin: 50        # Minimum ms between spawns (max difficulty)
+  spawnRateDecay: 0.90    # Multiplier for spawn rate every 10 seconds
 
 # Congestion settings
 congestion:
   gridSize: 40           # Grid size for local congestion calculation
-  maxSafeDensity: 5      # People per grid cell before turning red
-  gameOverThreshold: 0.8 # Global congestion ratio (0.0 to 1.0) to trigger game over warning
-  gameOverDuration: 5000 # ms of sustained high congestion before game over
+  maxSafeDensity: 4      # People per grid cell before turning red
+  gameOverThreshold: 0.7 # Global congestion ratio (0.0 to 1.0) to trigger game over warning
+  gameOverDuration: 3000 # ms of sustained high congestion before game over
 
 # Nudge Settings
 nudge:
-  maxGauge: 100
-  gaugeRecoveryRate: 5    # Gauge points recovered per second
+  maxGauge: 200           # Increased max gauge
+  gaugeRecoveryRate: 10   # Gauge points recovered per second
   
   abilities:
     Y:
       cost: 30
       duration: 10000     # ms
-      speed: 3.0          # Y's movement speed
+      speed: 3.0          # Movement speed
       radius: 60          # Effect radius
-      effect: "optimize"  # People in radius move towards less congested areas
+      effect: "optimize"  
       
     S:
       cost: 40
       duration: 8000      # ms
+      speed: 2.5
       radius: 150         # Effect radius
-      effect: "attract"   # Spawns a 'Sale' point that attracts people
+      effect: "attract"   
       
     W:
       cost: 30
       duration: 5000      # ms
+      speed: 3.5
       radius: 200         # Effect radius
-      effect: "wind"      # Blows people in a specific direction (away from center)
+      effect: "wind"      
       
     T:
       cost: 50
       duration: 6000      # ms
+      speed: 2.0
       radius: 50          # Effect radius
-      effect: "teleport"  # Fake train doors that suck people in and despawn them
+      effect: "teleport"  
       
     I: # Meteor
       cost: 80

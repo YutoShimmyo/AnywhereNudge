@@ -3,6 +3,7 @@ import { keys, consumeTrigger } from './input.js';
 
 export const gameState = {
   people: [],
+  explosions: [], // For meteor animations
   spawnPoints: [],
   walkableGrid: [],
   canvasWidth: 0,
@@ -29,6 +30,7 @@ let lastTime = 0;
 export function initGame(spawnPoints, walkableGrid, width, height) {
   const config = getConfig();
   gameState.people = [];
+  gameState.explosions = [];
   gameState.spawnPoints = spawnPoints;
   gameState.walkableGrid = walkableGrid;
   gameState.canvasWidth = width;
@@ -44,6 +46,10 @@ export function initGame(spawnPoints, walkableGrid, width, height) {
   gameState.difficultyTimer = 0;
   lastTime = performance.now();
   
+  // Clear any buffered input triggers
+  const abilities = ['Y', 'S', 'W', 'T', 'I'];
+  for (const k of abilities) consumeTrigger(k);
+
   // Update hint UI initially
   updateHintUI();
 }
@@ -63,6 +69,13 @@ function spawnPerson() {
   }
   const dest = gameState.spawnPoints[destIdx];
 
+  const types = ['normal', 'normal', 'rusher', 'wanderer', 'shopper'];
+  const type = types[Math.floor(Math.random() * types.length)];
+  
+  let speedMult = 1.0;
+  if (type === 'rusher') speedMult = 1.5;
+  if (type === 'wanderer') speedMult = 0.7;
+
   gameState.people.push({
     x: spawn.x,
     y: spawn.y,
@@ -70,7 +83,9 @@ function spawnPerson() {
     vy: 0,
     destX: dest.x,
     destY: dest.y,
-    speed: config.people.baseSpeed * (0.8 + Math.random() * 0.4) // slight variation
+    type: type,
+    stateTimer: 0,
+    speed: config.people.baseSpeed * (0.8 + Math.random() * 0.4) * speedMult
   });
 }
 
@@ -82,7 +97,8 @@ function isWalkable(x, y) {
 export function updateGame(currentTime) {
   if (gameState.isGameOver) return;
   
-  const dt = (currentTime - lastTime) || 16;
+  let dt = (currentTime - lastTime) || 16;
+  if (dt > 50) dt = 50; // Cap dt to prevent wall clipping on lag
   lastTime = currentTime;
   const config = getConfig();
 
@@ -120,6 +136,14 @@ export function updateGame(currentTime) {
   // Calculate Congestion
   calculateCongestion();
 
+  // Update Explosions
+  for (let i = gameState.explosions.length - 1; i >= 0; i--) {
+    gameState.explosions[i].time -= dt;
+    if (gameState.explosions[i].time <= 0) {
+      gameState.explosions.splice(i, 1);
+    }
+  }
+
   // Check Game Over
   if (gameState.globalCongestion >= config.congestion.gameOverThreshold) {
     gameState.gameOverWarningTimer += dt;
@@ -148,15 +172,10 @@ function handleNudges(dt) {
             x: gameState.canvasWidth / 2,
             y: gameState.canvasHeight / 2
           };
-          if (key === 'Y' || key === 'I') {
-            // Start at center for controllable nudges
-            gameState.activeNudges[key].x = gameState.canvasWidth / 2;
-            gameState.activeNudges[key].y = gameState.canvasHeight / 2;
-          } else {
-            // Random position on walkable area for others (or mouse pos if we had it, but we use keyboard)
-            // Just place near center but randomized slightly
-            gameState.activeNudges[key].x = gameState.canvasWidth / 2 + (Math.random() - 0.5) * 200;
-            gameState.activeNudges[key].y = gameState.canvasHeight / 2 + (Math.random() - 0.5) * 200;
+          if (key !== 'I') {
+            // Start at center for controllable nudges but slightly randomized so they don't overlap completely if pressed at same time
+            gameState.activeNudges[key].x = gameState.canvasWidth / 2 + (Math.random() - 0.5) * 50;
+            gameState.activeNudges[key].y = gameState.canvasHeight / 2 + (Math.random() - 0.5) * 50;
           }
         }
       }
@@ -165,23 +184,29 @@ function handleNudges(dt) {
       const nudge = gameState.activeNudges[key];
       nudge.timeLeft -= dt;
       
-      // Control Y and I with arrow keys
-      if (key === 'Y' || key === 'I') {
-        const speed = (key === 'Y' ? config[key].speed : 5) * (dt/16);
-        if (keys.ArrowUp) nudge.y -= speed;
-        if (key === 'ArrowDown' || keys.ArrowDown) nudge.y += speed;
-        if (keys.ArrowLeft) nudge.x -= speed;
-        if (keys.ArrowRight) nudge.x += speed;
-        
-        // Clamp to screen
-        nudge.x = Math.max(0, Math.min(gameState.canvasWidth, nudge.x));
-        nudge.y = Math.max(0, Math.min(gameState.canvasHeight, nudge.y));
-      }
+      // Control all nudges with arrow keys (I uses speed 5)
+      const speed = (config[key].speed || 5) * (dt/16);
+      if (keys.ArrowUp) nudge.y -= speed;
+      if (key === 'ArrowDown' || keys.ArrowDown) nudge.y += speed;
+      if (keys.ArrowLeft) nudge.x -= speed;
+      if (keys.ArrowRight) nudge.x += speed;
+      
+      // Clamp to screen
+      nudge.x = Math.max(0, Math.min(gameState.canvasWidth, nudge.x));
+      nudge.y = Math.max(0, Math.min(gameState.canvasHeight, nudge.y));
 
       if (nudge.timeLeft <= 0) {
         if (key === 'I') {
-          // Meteor hits! Destroy people in radius
+          // Meteor hits! Add explosion animation
           const radSq = config.I.radius * config.I.radius;
+          gameState.explosions.push({
+            x: nudge.x,
+            y: nudge.y,
+            radius: config.I.radius,
+            time: 500,
+            maxTime: 500
+          });
+          // Destroy people in radius
           gameState.people = gameState.people.filter(p => {
             const dx = p.x - nudge.x;
             const dy = p.y - nudge.y;
@@ -210,19 +235,71 @@ function updatePeople(dt) {
       continue;
     }
 
+    // Behavioral state machine
+    p.stateTimer -= dt;
+    let currentSpeed = p.speed;
+    
+    if (p.type === 'shopper') {
+      if (p.stateTimer <= -2000) { // Walk for 2s, stop for 2s
+        p.stateTimer = 2000; // Stop time
+      }
+      if (p.stateTimer > 0) {
+        currentSpeed = 0; // Stopped at shop
+      }
+    } else if (p.type === 'wanderer') {
+      if (p.stateTimer <= 0) {
+        p.stateTimer = 1000 + Math.random() * 2000;
+        p.wanderAngle = (Math.random() - 0.5) * Math.PI / 2; // slight deviation
+      }
+    }
+
     // Base steering towards destination
     let dirX = dxDest;
     let dirY = dyDest;
     const len = Math.sqrt(dirX*dirX + dirY*dirY);
     if (len > 0) {
-      dirX = (dirX / len) * p.speed;
-      dirY = (dirY / len) * p.speed;
+      dirX = (dirX / len) * currentSpeed;
+      dirY = (dirY / len) * currentSpeed;
+    }
+
+    if (p.type === 'wanderer' && len > 0) {
+      const cosA = Math.cos(p.wanderAngle);
+      const sinA = Math.sin(p.wanderAngle);
+      const nx = dirX * cosA - dirY * sinA;
+      const ny = dirX * sinA + dirY * cosA;
+      dirX = nx;
+      dirY = ny;
+    }
+
+    // Boids Separation (avoid clamping into one point)
+    let sepX = 0, sepY = 0, sepCount = 0;
+    for (const other of gameState.people) {
+      if (other === p) continue;
+      const ddx = p.x - other.x;
+      const ddy = p.y - other.y;
+      const distSq = ddx*ddx + ddy*ddy;
+      const minSepSq = (radius * 2.5) ** 2;
+      if (distSq > 0 && distSq < minSepSq) {
+        const dist = Math.sqrt(distSq);
+        sepX += (ddx / dist) / dist; // stronger when closer
+        sepY += (ddy / dist) / dist;
+        sepCount++;
+      }
+    }
+    if (sepCount > 0) {
+      dirX += (sepX / sepCount) * 50; // weight of separation
+      dirY += (sepY / sepCount) * 50;
+    }
+
+    // Normalize dir back to speed if it got too huge from separation
+    const dLen = Math.sqrt(dirX*dirX + dirY*dirY);
+    if (dLen > p.speed * 2) {
+      dirX = (dirX / dLen) * p.speed * 2;
+      dirY = (dirY / dLen) * p.speed * 2;
     }
 
     // Apply Nudge Effects
     if (gameState.activeNudges.Y) {
-      // Optimize: push people gently away from center to avoid clumps? 
-      // Actually Y makes them optimize congestion. Let's make them speed up and move smoothly away from Y.
       const yNudge = gameState.activeNudges.Y;
       const dx = p.x - yNudge.x;
       const dy = p.y - yNudge.y;
@@ -232,12 +309,11 @@ function updatePeople(dt) {
         const dist = Math.sqrt(dSq);
         dirX += (dx / dist) * 2; // gently push away
         dirY += (dy / dist) * 2;
-        p.speed = config.people.maxSpeed; // boost speed
+        currentSpeed = config.people.maxSpeed; // boost speed
       }
     }
 
     if (gameState.activeNudges.S) {
-      // Attract to Sale
       const sNudge = gameState.activeNudges.S;
       const dx = sNudge.x - p.x;
       const dy = sNudge.y - p.y;
@@ -245,20 +321,18 @@ function updatePeople(dt) {
       const radSq = config.nudge.abilities.S.radius ** 2;
       if (dSq < radSq && dSq > 0) {
         const dist = Math.sqrt(dSq);
-        dirX = (dx / dist) * p.speed * 1.5;
-        dirY = (dy / dist) * p.speed * 1.5;
+        dirX = (dx / dist) * currentSpeed * 1.5;
+        dirY = (dy / dist) * currentSpeed * 1.5;
       }
     }
 
     if (gameState.activeNudges.W) {
-      // Wind: blow right (for simplicity, or away from W center)
       const wNudge = gameState.activeNudges.W;
       const dx = p.x - wNudge.x;
       const dy = p.y - wNudge.y;
       const dSq = dx*dx + dy*dy;
       const radSq = config.nudge.abilities.W.radius ** 2;
       if (dSq < radSq && dSq > 0) {
-        // blow away strongly
         const dist = Math.sqrt(dSq);
         dirX += (dx / dist) * 3;
         dirY += (dy / dist) * 3;
@@ -266,20 +340,19 @@ function updatePeople(dt) {
     }
 
     if (gameState.activeNudges.T) {
-      // Teleport: suck in and despawn
       const tNudge = gameState.activeNudges.T;
       const dx = tNudge.x - p.x;
       const dy = tNudge.y - p.y;
       const dSq = dx*dx + dy*dy;
       const radSq = config.nudge.abilities.T.radius ** 2;
       if (dSq < radSq) {
-        if (dSq < 100) { // close enough to suck in
+        if (dSq < 100) { 
           gameState.people.splice(i, 1);
           continue;
         } else {
           const dist = Math.sqrt(dSq);
-          dirX = (dx / dist) * p.speed * 2;
-          dirY = (dy / dist) * p.speed * 2;
+          dirX = (dx / dist) * currentSpeed * 2;
+          dirY = (dy / dist) * currentSpeed * 2;
         }
       }
     }
@@ -288,17 +361,16 @@ function updatePeople(dt) {
     let nextX = p.x + dirX * (dt/16);
     let nextY = p.y + dirY * (dt/16);
 
-    // Collision with walls
+    // Collision with walls (Improved sliding)
     if (!isWalkable(nextX, nextY)) {
-      // Try sliding
       if (isWalkable(nextX, p.y)) {
         nextY = p.y;
       } else if (isWalkable(p.x, nextY)) {
         nextX = p.x;
       } else {
-        // stuck, bounce slightly
-        nextX = p.x - dirX * (dt/16);
-        nextY = p.y - dirY * (dt/16);
+        // If entirely stuck, jiggle slightly towards center to unstick
+        nextX = p.x + (gameState.canvasWidth/2 - p.x) * 0.01;
+        nextY = p.y + (gameState.canvasHeight/2 - p.y) * 0.01;
       }
     }
 

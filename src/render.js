@@ -67,6 +67,17 @@ export function render(ctx, gameState, processedCanvas) {
       ctx.fillStyle = '#fff';
       ctx.fill();
     }
+    // Type indicator
+    if (p.type === 'rusher') {
+      ctx.fillStyle = 'red';
+      ctx.beginPath(); ctx.arc(p.x, p.y - radius - 2, 2, 0, Math.PI*2); ctx.fill();
+    } else if (p.type === 'shopper') {
+      ctx.fillStyle = 'blue';
+      ctx.beginPath(); ctx.arc(p.x, p.y - radius - 2, 2, 0, Math.PI*2); ctx.fill();
+    } else if (p.type === 'wanderer') {
+      ctx.fillStyle = 'green';
+      ctx.beginPath(); ctx.arc(p.x, p.y - radius - 2, 2, 0, Math.PI*2); ctx.fill();
+    }
   }
 
   // 3. Draw Active Nudges
@@ -144,6 +155,24 @@ export function render(ctx, gameState, processedCanvas) {
     ctx.fillStyle = 'red';
     ctx.font = '16px monospace';
     ctx.fillText((iNudge.timeLeft / 1000).toFixed(1) + 's', iNudge.x + 15, iNudge.y - 15);
+  }
+
+  // Draw Explosions
+  for (const ex of gameState.explosions) {
+    const progress = 1 - (ex.time / ex.maxTime); // 0.0 to 1.0
+    const currentRadius = ex.radius * progress;
+    
+    ctx.beginPath();
+    ctx.arc(ex.x, ex.y, currentRadius, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255, ${Math.floor(255 * (1 - progress))}, 0, ${1 - progress})`;
+    ctx.fill();
+    
+    // Shockwave ring
+    ctx.beginPath();
+    ctx.arc(ex.x, ex.y, ex.radius * Math.min(1, progress * 1.5), 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255, 100, 0, ${1 - progress})`;
+    ctx.lineWidth = 4;
+    ctx.stroke();
   }
 }
 

@@ -21,6 +21,7 @@ export const keyTriggers = {
 
 export function setupInput() {
   window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
     const key = e.key;
     if (keys.hasOwnProperty(key) || key.toUpperCase() in keys) {
       const k = key.length === 1 ? key.toUpperCase() : key;
@@ -32,6 +33,7 @@ export function setupInput() {
   });
 
   window.addEventListener('keyup', (e) => {
+    if (e.target.tagName === 'INPUT') return;
     const key = e.key;
     if (keys.hasOwnProperty(key) || key.toUpperCase() in keys) {
       const k = key.length === 1 ? key.toUpperCase() : key;
